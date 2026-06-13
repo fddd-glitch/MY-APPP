@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Share Delivery Location</title>
+    <!-- Fonts and Leaflet Map CSS -->
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+        [data-theme="dark"] body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+        .share-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            padding: 2.5rem;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        .pulse-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--accent-light);
+            color: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem auto;
+            font-size: 2rem;
+            position: relative;
+        }
+        .pulse-icon::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--accent);
+            border-radius: 50%;
+            animation: pulse-ring 1.5s infinite ease-out;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 1; }
+            100% { transform: scale(1.45); opacity: 0; }
+        }
+        .whatsapp-btn {
+            background-color: #25d366;
+            color: white;
+            border: none;
+            margin-top: 1.5rem;
+        }
+        .whatsapp-btn:hover {
+            background-color: #20ba5a;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+        }
+        .client-name-highlight {
+            color: var(--accent);
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+
+<div class="share-card">
+    <div class="pulse-icon">
+        <i data-lucide="map-pin"></i>
+    </div>
+    
+    <h2 style="font-family: var(--font-heading); margin-bottom: 0.5rem;" id="greeting-title">Share Your Location</h2>
+    <p style="color: var(--text-secondary); font-size: 0.95rem; margin-bottom: 1.5rem;">
+        Hi <span id="client-name" class="client-name-highlight">Customer</span>, please share your current delivery coordinates to complete your service setup.
+    </p>
+
+    <!-- Location Status -->
+    <div id="status-box" style="margin-bottom: 1.5rem;">
+        <span id="location-status-text" style="font-weight: 600; color: var(--text-secondary);">
+            GPS Coordinates Not Shared Yet
+        </span>
+    </div>
+
+    <!-- Get Location Button -->
+    <button type="button" class="btn btn-primary" id="btn-get-gps" onclick="fetchCustomerGPS()" style="width: 100%;">
+        <i data-lucide="locate"></i> Access My Location
+    </button>
+
+    <!-- Customer Leaflet Map -->
+    <div id="customer-map" class="map-container" style="display: none; height: 200px; margin-top: 1.5rem;"></div>
+
+    <!-- Send Back Action -->
+    <div id="send-back-section" style="display: none;">
+        <button type="button" class="btn whatsapp-btn" onclick="sendBackToOwner()" style="width: 100%;">
+            <i data-lucide="message-square"></i> Send Location via WhatsApp
+        </button>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.75rem;">
+            * This will generate a chat message containing your coordinates back to the store.
+        </p>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script>
+    // State params
+    const urlParams = new URLSearchParams(window.location.search);
+    const clientId = urlParams.get('clientId') || 'NEW';
+    const clientName = urlParams.get('clientName') || 'Customer';
+    const ownerPhone = urlParams.get('ownerPhone') || '';
+    const ownerHost = urlParams.get('ownerHost') || window.location.origin;
+
+    let coords = { lat: null, lng: null };
+    let map = null;
+    let marker = null;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('client-name').textContent = decodeURIComponent(clientName);
+        lucide.createIcons();
+        
+        // Auto check theme
+        const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', systemTheme);
+    });
+
+    function fetchCustomerGPS() {
+        const statusText = document.getElementById('location-status-text');
+        statusText.textContent = "Locating...";
+        
+        if (!navigator.geolocation) {
+            alert("Geolocation is not supported by this browser.");
+            statusText.textContent = "Geolocation unsupported.";
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            (position) => {
+                coords.lat = position.coords.latitude.toFixed(6);
+                coords.lng = position.coords.longitude.toFixed(6);
+
+                statusText.innerHTML = `
+                    <span style="color: var(--success);">Location Fetched Successfully!</span><br>
+                    <code style="font-size: 0.85rem;">Lat: ${coords.lat}, Lng: ${coords.lng}</code>
+                `;
+
+                // Show Map and Send button
+                document.getElementById('customer-map').style.display = 'block';
+                document.getElementById('send-back-section').style.display = 'block';
+                document.getElementById('btn-get-gps').textContent = "Refresh My Location";
+
+                initCustomerMap(parseFloat(coords.lat), parseFloat(coords.lng));
+            },
+            (error) => {
+                statusText.textContent = "Error: Permission Denied or Timeout.";
+                alert("Please enable location services or grant GPS permission.");
+            },
+            { enableHighAccuracy: true, timeout: 8000 }
+        );
+    }
+
+    function initCustomerMap(lat, lng) {
+        if (map) {
+            setTimeout(() => {
+                map.invalidateSize();
+                map.setView([lat, lng], 14);
+                if (marker) {
+                    marker.setLatLng([lat, lng]);
+                } else {
+                    marker = L.marker([lat, lng]).addTo(map);
+                }
+            }, 100);
+            return;
+        }
+
+        setTimeout(() => {
+            map = L.map('customer-map').setView([lat, lng], 14);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            marker = L.marker([lat, lng]).addTo(map);
+            map.invalidateSize();
+        }, 150);
+    }
+
+    function sendBackToOwner() {
+        if (!coords.lat || !coords.lng) {
+            alert("No coordinates found to share.");
+            return;
+        }
+
+        // Generate the import URL that the store owner will click
+        // Using ownerHost to redirect back to the correct dashboard instance
+        const importUrl = `${ownerHost}/?importId=${encodeURIComponent(clientId)}&importLat=${coords.lat}&importLng=${coords.lng}`;
+        
+        // Message template
+        const messageText = `Hi! Here is my delivery location coordinates:\n\nLatitude: ${coords.lat}\nLongitude: ${coords.lng}\n\nClick this link to import my location: ${importUrl}`;
+        
+        // Target phone (clean non-digits)
+        const cleanPhone = ownerPhone.replace(/\D/g, '');
+        
+        // WhatsApp API redirect
+        let whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(messageText)}`;
+        if (cleanPhone) {
+            whatsappUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(messageText)}`;
+        }
+        
+        window.open(whatsappUrl, '_blank');
+    }
+</script>
+
+</body>
+</html>

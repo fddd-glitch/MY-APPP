@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client Flow - Client Registration & Dashboard</title>
+    <!-- CSS stylesheet -->
+    <link rel="stylesheet" href="style.css?v=1.0.15">
+    <!-- Leaflet.js Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Navigation Header -->
+    <header>
+        <a href="#" class="brand" onclick="switchView('dashboard')">
+            <!-- SVG Emblem matching National Steel Doors & Windows logo -->
+            <div id="brand-logo-container" class="brand-logo-container" style="display: flex; align-items: center;">
+                <svg width="40" height="40" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0px 2px 4px rgba(37, 82, 190, 0.25));">
+                    <!-- Left stylized N (Black) -->
+                    <path d="M 20 20 H 35 L 62 80 H 47 L 35 48 V 80 H 20 V 20 Z" fill="black" />
+                    <!-- Right stylized M (Blue) -->
+                    <path d="M 40 20 H 52 L 60 52 L 68 20 H 80 V 80 H 68 V 38 L 60 62 L 40 20 Z" fill="#1e4ab3" fill-rule="evenodd" clip-rule="evenodd" />
+                </svg>
+            </div>
+            <div style="display: flex; flex-direction: column;">
+                <span class="brand-name" id="header-company-name" style="font-size: 1.15rem; color: #2552be; font-weight: 800; letter-spacing: 0.5px; line-height: 1; font-family: var(--font-heading);">NATIONAL</span>
+                <span id="header-company-subtitle" style="font-size: 0.58rem; color: var(--text-primary); font-weight: 700; background: var(--bg-tertiary); padding: 2px 4px; border-radius: 2px; margin-top: 2px; letter-spacing: 0.3px;">STEEL DOORS & WINDOWS</span>
+            </div>
+        </a>
+        <div class="nav-controls">
+            <nav class="nav-menu">
+                <a href="#" id="nav-dashboard" class="nav-link active" onclick="switchView('dashboard')">
+                    <i data-lucide="layout-dashboard"></i> Dashboard
+                </a>
+                <a href="#" id="nav-registration" class="nav-link" onclick="switchView('registration')">
+                    <i data-lucide="user-plus"></i> New Registration
+                </a>
+            </nav>
+            <button id="theme-toggle" class="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                <i data-lucide="moon" id="theme-icon"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main>
+        
+        <!-- VIEW 1: DASHBOARD PANEL -->
+        <section id="view-dashboard" class="view-panel active">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>Client Dashboard</h1>
+                    <p>Overview and management of registered clients</p>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-secondary btn-sm" onclick="exportData('csv')">
+                        <i data-lucide="download"></i> Export CSV
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="exportData('json')">
+                        <i data-lucide="file-json"></i> Export JSON
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="exportData('pdf')">
+                        <i data-lucide="file-text"></i> Export PDF
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="openLogoModal()" title="Edit Company Logo & Name">
+                        <i data-lucide="image"></i> Edit Logo
+                    </button>
+                    <button class="btn btn-primary btn-sm" onclick="switchView('registration')">
+                        <i data-lucide="plus"></i> Add Client
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Widgets -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon primary">
+                        <i data-lucide="users"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-total-clients">0</span>
+                        <span class="stat-label">Total Clients</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon success">
+                        <i data-lucide="truck"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-upcoming-deliveries">0</span>
+                        <span class="stat-label">Deliveries Next 7 Days</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon warning">
+                        <i data-lucide="user-check"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-active-staff">0</span>
+                        <span class="stat-label">Assigned Staff Count</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon danger">
+                        <i data-lucide="map-pin"></i>
+                    </div>
+                    <div class="stat-info">
+                        <span class="stat-value" id="stat-mapped-clients">0</span>
+                        <span class="stat-label">Clients with Coordinates</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search & Filter Controls -->
+            <div class="filter-bar">
+                <div class="search-box">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="search-input" placeholder="Search by name, company, city, ID...">
+                </div>
+                <div class="filter-group">
+                    <label for="filter-staff">Staff:</label>
+                    <select id="filter-staff">
+                        <option value="">All Staff</option>
+                        <option value="Ajmal">Ajmal</option>
+                        <option value="Shafi">Shafi</option>
+                        <option value="Niyas">Niyas</option>
+                        <option value="Fawas">Fawas</option>
+                        <option value="Admin">Admin</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label for="filter-delivery">Delivery:</label>
+                    <select id="filter-delivery">
+                        <option value="">Any Time</option>
+                        <option value="today">Due Today</option>
+                        <option value="week">Due This Week</option>
+                        <option value="overdue">Overdue</option>
+                    </select>
+                </div>
+                <button class="btn btn-outline btn-sm" id="btn-clear-filters" onclick="clearFilters()" title="Reset all filters">
+                    Clear
+                </button>
+            </div>
+
+            <!-- Client List Table -->
+            <div class="table-container" id="table-container">
+                <table id="clients-table">
+                    <thead>
+                        <tr>
+                            <th>Client ID</th>
+                            <th>Name & Company</th>
+                            <th>Phone</th>
+                            <th>Product & Qty</th>
+                            <th>Staff / Attender</th>
+                            <th>City / State</th>
+                            <th>Expected Delivery</th>
+                            <th style="width: 120px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="clients-list">
+                        <!-- Populated by JavaScript -->
+                    </tbody>
+                </table>
+                <!-- Empty State -->
+                <div id="empty-state" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">
+                        <i data-lucide="user-x"></i>
+                    </div>
+                    <h3>No Clients Found</h3>
+                    <p>Get started by registering a new client in the directory.</p>
+                    <button class="btn btn-primary" style="margin-top: 1rem;" onclick="switchView('registration')">
+                        Register Now
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: REGISTRATION FORM PANEL -->
+        <section id="view-registration" class="view-panel">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1 id="form-view-title">Client Registration</h1>
+                    <p>Enter details below to register a new client in the system.</p>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="switchView('dashboard')">
+                    <i data-lucide="arrow-left"></i> Back to Dashboard
+                </button>
+            </div>
+
+            <div class="form-card">
+                <form id="client-form" onsubmit="handleFormSubmit(event)">
+                    <!-- Hidden input to determine if editing or creating -->
+                    <input type="hidden" id="form-mode" value="create">
+                    
+                    <div class="form-grid">
+                        <!-- Client ID (Read Only) -->
+                        <div class="form-group form-grid-full">
+                            <label>Client ID</label>
+                            <div class="id-generator-container">
+                                <span class="id-badge" id="client-id-badge">
+                                    <i data-lucide="key-round"></i>
+                                    <span id="client-id-text">Auto Generate</span>
+                                </span>
+                                <input type="hidden" id="client-id" name="clientId">
+                            </div>
+                        </div>
+
+                        <!-- Client Name -->
+                        <div class="form-group">
+                            <label for="client-name" class="required">Client Name</label>
+                            <input type="text" id="client-name" required placeholder="Enter client's full name" autocomplete="off">
+                        </div>
+
+                        <!-- Company Name -->
+                        <div class="form-group">
+                            <label for="company-name">Company Name (Optional)</label>
+                            <input type="text" id="company-name" placeholder="Enter company name">
+                        </div>
+
+                        <!-- Phone Number -->
+                        <div class="form-group">
+                            <label for="phone-number" class="required">Phone Number</label>
+                            <input type="tel" id="phone-number" required placeholder="e.g. +91 9876543210" pattern="^[0-9\+\-\s\(\)]{7,20}$" title="Please enter a valid phone number (minimum 7 digits)">
+                        </div>
+
+                        <!-- Attender / Assigned Staff -->
+                        <div class="form-group">
+                            <label for="assigned-staff">Attender / Assigned Staff</label>
+                            <div class="select-wrapper">
+                                <select id="assigned-staff">
+                                    <option value="">Select Staff</option>
+                                    <option value="Ajmal">Ajmal</option>
+                                    <option value="Shafi">Shafi</option>
+                                    <option value="Niyas">Niyas</option>
+                                    <option value="Fawas">Fawas</option>
+                                    <option value="Admin">Admin</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Product Name -->
+                        <div class="form-group">
+                            <label for="product-name">Product Name / Ordered Item</label>
+                            <input type="text" id="product-name" placeholder="e.g. Steel Door Double Leaf">
+                        </div>
+
+                        <!-- Quantity -->
+                        <div class="form-group">
+                            <label for="product-qty">Quantity (Qty)</label>
+                            <input type="number" id="product-qty" min="1" placeholder="e.g. 1" value="1">
+                        </div>
+
+                        <!-- Address Details -->
+                        <div class="form-group form-grid-full">
+                            <label for="address">Address</label>
+                            <textarea id="address" rows="3" placeholder="Enter full street address"></textarea>
+                        </div>
+
+                        <!-- City -->
+                        <div class="form-group">
+                            <label for="city">City</label>
+                            <input type="text" id="city" placeholder="City name">
+                        </div>
+
+                        <!-- District -->
+                        <div class="form-group">
+                            <label for="district">District</label>
+                            <input type="text" id="district" placeholder="District name">
+                        </div>
+
+                        <!-- State -->
+                        <div class="form-group">
+                            <label for="state">State</label>
+                            <input type="text" id="state" placeholder="State name">
+                        </div>
+
+                        <!-- PIN Code -->
+                        <div class="form-group">
+                            <label for="pin-code">PIN Code</label>
+                            <input type="text" id="pin-code" placeholder="6-digit PIN" pattern="[0-9]{3,10}" title="Enter a valid numeric PIN code">
+                        </div>
+
+                        <!-- Registration Date -->
+                        <div class="form-group">
+                            <label for="reg-date">Registration Date</label>
+                            <input type="date" id="reg-date">
+                        </div>
+
+                        <!-- Expected Delivery Date -->
+                        <div class="form-group">
+                            <label for="delivery-date">Expected Delivery Date</label>
+                            <input type="date" id="delivery-date">
+                        </div>
+
+                        <!-- Client Availability Time -->
+                        <div class="form-group form-grid-full">
+                            <label for="availability-time">Client Availability Time</label>
+                            <input type="text" id="availability-time" placeholder="9:00 AM - 5:00 PM">
+                        </div>
+
+                        <!-- Geolocation Section -->
+                        <div class="form-group form-grid-full">
+                            <h3>Current Location (Optional)</h3>
+                            <div class="location-panel">
+                                <div class="location-coordinates">
+                                    <div class="form-group">
+                                        <label for="lat">Latitude</label>
+                                        <input type="text" id="lat" readonly placeholder="Not Set">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="lng">Longitude</label>
+                                        <input type="text" id="lng" readonly placeholder="Not Set">
+                                    </div>
+                                </div>
+                                
+                                <div class="location-actions" style="flex-wrap: wrap;">
+                                    <button type="button" class="btn btn-secondary" onclick="getLocation()">
+                                        <i data-lucide="map-pin"></i> Get Current Location
+                                    </button>
+                                    <button type="button" class="btn btn-outline" id="btn-share-location-request" onclick="generateShareLink()" style="border-color: var(--accent); color: var(--accent);">
+                                        <i data-lucide="share-2"></i> Request Customer Location
+                                    </button>
+                                    <button type="button" id="clear-coords-btn" class="btn btn-outline btn-sm" onclick="clearLocation()" style="display: none;">
+                                        Clear Location
+                                    </button>
+                                    <span id="geo-status" style="font-size: 0.85rem; color: var(--text-secondary);"></span>
+                                </div>
+
+                                <!-- Paste Coordinates / Link Box -->
+                                <div class="form-group" style="margin-top: 0.25rem;">
+                                    <label for="location-paste-input" style="font-size: 0.8rem;">Paste Maps Link or Coordinates (Lat, Lng)</label>
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <input type="text" id="location-paste-input" placeholder="e.g. Paste Google Maps link or '9.9816, 76.2999'..." oninput="handleLocationPaste(this.value)">
+                                    </div>
+                                </div>
+
+                                <!-- Map Search Box -->
+                                <div class="form-group" style="margin-top: 0.25rem;">
+                                    <label for="map-search-input" style="font-size: 0.8rem;">Search Place/City on Map</label>
+                                    <div style="display: flex; gap: 0.5rem;">
+                                        <input type="text" id="map-search-input" placeholder="e.g. Kochi, Kerala, India (Press Enter or click Search)" onkeydown="if(event.key === 'Enter') { event.preventDefault(); searchMapLocation(); }">
+                                        <button type="button" class="btn btn-secondary btn-sm" onclick="searchMapLocation()" style="width: auto; padding: 0.5rem 1rem;">
+                                            <i data-lucide="search" style="width: 14px; height: 14px;"></i> Search
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Leaflet Map Div -->
+                                <div id="reg-map" class="map-container"></div>
+                                <span id="map-helper" style="font-size: 0.8rem; color: var(--text-muted);">
+                                    * Click anywhere on the map to pin/adjust the client's location.
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Submit / Form Actions -->
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button type="button" class="btn btn-secondary" onclick="cancelForm()" style="flex: 1;">
+                            Cancel
+                        </button>
+                        <button type="submit" class="btn btn-primary" id="submit-btn" style="flex: 2;">
+                            Register Client
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- TOAST MESSAGE CONTAINER -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <!-- DETAIL/VIEW MODAL -->
+    <div class="modal-overlay" id="detail-modal" onclick="closeModalOnOverlay(event)">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-client-title">Client Details</h2>
+                <button class="modal-close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <span class="detail-label">Client ID</span>
+                        <span class="detail-value" id="detail-id" style="font-family: monospace; font-weight: 700; color: var(--accent);"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Client Name</span>
+                        <span class="detail-value" id="detail-name"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Company Name</span>
+                        <span class="detail-value" id="detail-company">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Phone Number</span>
+                        <span class="detail-value" id="detail-phone"></span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Assigned Staff</span>
+                        <span class="detail-value" id="detail-staff">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Product Name</span>
+                        <span class="detail-value" id="detail-product">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Quantity (Qty)</span>
+                        <span class="detail-value" id="detail-qty">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Availability Time</span>
+                        <span class="detail-value" id="detail-availability">-</span>
+                    </div>
+                    <div class="detail-item full-width">
+                        <span class="detail-label">Address</span>
+                        <span class="detail-value" id="detail-address">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">City & State</span>
+                        <span class="detail-value" id="detail-city-state">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">District & PIN</span>
+                        <span class="detail-value" id="detail-district-pin">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Registration Date</span>
+                        <span class="detail-value" id="detail-reg-date">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Expected Delivery Date</span>
+                        <span class="detail-value" id="detail-delivery-date">-</span>
+                    </div>
+                    
+                    
+                    <!-- Geolocation details inside modal -->
+                    <div class="detail-item full-width" id="detail-map-section" style="display: none; margin-top: 1rem;">
+                        <span class="detail-label">Geolocation (Lat: <span id="detail-lat"></span>, Lng: <span id="detail-lng"></span>)</span>
+                        <div id="modal-map" class="map-container" style="margin-top: 0.5rem;"></div>
+                    </div>
+
+                    <!-- Missing location alert inside modal -->
+                    <div class="detail-item full-width" id="detail-no-map-section" style="display: none; margin-top: 1rem;">
+                        <span class="detail-label">Geolocation (Not Set)</span>
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.5rem; background-color: var(--bg-tertiary); padding: 1rem; border-radius: var(--radius-md); border: 1px dashed var(--border-color);">
+                            <span style="font-size: 0.85rem; color: var(--text-secondary);">No coordinates set. Send a location collection link to the customer.</span>
+                            <button type="button" class="btn btn-primary btn-sm" id="modal-request-loc-btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; border-radius: var(--radius-sm);">
+                                <i data-lucide="share-2" style="width: 12px; height: 12px; margin-right: 4px;"></i> Request
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Close</button>
+                <button class="btn btn-outline" id="modal-pdf-btn">
+                    <i data-lucide="file-text"></i> Export Client PDF
+                </button>
+                <button class="btn btn-primary" id="modal-edit-btn">Edit Details</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- VIEW/MODAL: LOGO SETTINGS -->
+<div class="modal-overlay" id="logo-modal" onclick="closeLogoModalOnOverlay(event)">
+    <div class="modal-card" style="max-width: 450px;">
+        <div class="modal-header">
+            <h2 class="modal-title">Edit Company Logo & Name</h2>
+            <button class="modal-close-btn" onclick="closeLogoModal()">&times;</button>
+        </div>
+        <div class="modal-body">
+            <form id="logo-settings-form" onsubmit="saveLogoSettings(event)">
+                <!-- Logo Image Preview & Upload -->
+                <div class="form-group form-grid-full" style="text-align: center; margin-bottom: 1.5rem; display: flex; flex-direction: column; align-items: center;">
+                    <label style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Company Logo</label>
+                    <div id="logo-preview-container" style="width: 160px; height: 80px; margin: 0 auto 0.75rem auto; border: 1px solid var(--border-color); border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--bg-tertiary); overflow: hidden;">
+                        <!-- Preview img or default SVG -->
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="triggerLogoUpload()">
+                            <i data-lucide="upload" style="width: 14px; height: 14px; margin-right: 4px;"></i> Upload Logo
+                        </button>
+                        <button type="button" class="btn btn-danger btn-sm" id="btn-reset-logo" onclick="resetLogoToDefault()" style="background: transparent; border-color: var(--danger); color: var(--danger);">
+                            Reset to Default
+                        </button>
+                    </div>
+                    <input type="file" id="logo-file-input" accept="image/*" style="display: none;" onchange="handleLogoFileSelect(event)">
+                </div>
+                
+                <!-- Company Name Input -->
+                <div class="form-group form-grid-full" style="margin-bottom: 1rem;">
+                    <label for="logo-company-name" class="required">Company Name</label>
+                    <input type="text" id="logo-company-name" required placeholder="e.g. NATIONAL">
+                </div>
+                
+                <!-- Company Subtitle Input -->
+                <div class="form-group form-grid-full" style="margin-bottom: 1rem;">
+                    <label for="logo-company-subtitle">Company Subtitle / Tagline</label>
+                    <input type="text" id="logo-company-subtitle" placeholder="e.g. STEEL DOORS & WINDOWS">
+                </div>
+                
+                <!-- Logo Size Option -->
+                <div class="form-group form-grid-full" style="margin-bottom: 1.5rem;">
+                    <label for="logo-scale-slider" style="display: flex; justify-content: space-between; font-weight: 600;">
+                        <span>Logo Size / Scale</span>
+                        <span id="logo-scale-value" style="color: var(--accent); font-weight: 700;">100%</span>
+                    </label>
+                    <input type="range" id="logo-scale-slider" min="50" max="200" step="5" value="100" style="width: 100%; margin-top: 0.5rem;" oninput="updateLogoScaleLabel(this.value)">
+                </div>
+                
+                <div style="display: flex; gap: 10px; margin-top: 1.5rem;">
+                    <button type="button" class="btn btn-secondary" onclick="closeLogoModal()" style="flex: 1;">Cancel</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Lucide Icons CDN -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<!-- Leaflet.js Map JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<!-- jsPDF & jsPDF AutoTable CDNs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.29/jspdf.plugin.autotable.min.js"></script>
+<!-- Custom JavaScript application script -->
+<script src="app.js?v=1.0.25"></script>
+
+</body>
+</html>
